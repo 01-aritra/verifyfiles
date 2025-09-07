@@ -1,0 +1,22 @@
+<!DOCTYPE html> <html lang="en"> <head> <meta charset="UTF-8" /> <meta name="viewport" content="width=device-width, initial-scale=1" /> <title>PDF Search Engine | Home</title> <link rel="stylesheet" href="styles/main.css" /> <script src="https://unpkg.com/lucide@latest/dist/umd/lucide.js"></script> </head> <body> <nav class="nav-bar"> <div class="nav-content"> <a href="index.html" class="logo"><i data-lucide="file-search"></i> PDF Search Engine</a> <ul class="nav-links"> <li><a href="index.html" class="active">Home</a></li> <li><a href="upload.html">Upload</a></li> <li><a href="search.html" id="nav-search">Search</a></li> <li><a href="results.html" id="nav-results">Results</a></li> </ul> </div> </nav> <div class="container"> <header class="header"> <h1>Welcome</h1> <p>Start by uploading PDFs, then search and view results.</p> </header>
+    <div class="grid-2">
+  <div class="card">
+    <h2>Get Started</h2>
+    <p class="mb-2">Upload one or two PDF files to enable search.</p>
+    <a class="btn" href="upload.html"><i data-lucide="upload"></i> Go to Upload</a>
+  </div>
+  <div class="card">
+    <h2>Status</h2>
+    <div id="status"></div>
+  </div>
+</div>
+
+
+</div> <script src="scripts/common.js"></script> <script src="scripts/pdf-utils.js"></script> <script> domReady(function(){ lucide.createIcons(); 
+    // Populate status from localStorage
+     const s = document.getElementById('status'); 
+     const p1 = dataManager.getPDFData(1); 
+     const p2 = dataManager.getPDFData(2); 
+     s.innerHTML = ` <p><strong>PDF 1:</strong> ${p1.uploaded ? (p1.name + ' (' + p1.data.length + ' items)') : 'Not uploaded'}</p> <p><strong>PDF 2:</strong> ${p2.uploaded ? (p2.name + ' (' + p2.data.length + ' items)') : 'Not uploaded'}</p> `; // Disable nav links based on availability const navSearch = document.getElementById('nav-search'); const navResults = document.getElementById('nav-results'); 
+     if (!dataManager.anyPDFUploaded()) { navSearch.style.opacity='0.5'; navSearch.style.pointerEvents='none'; } const r = dataManager.getSearchResults(); if ((r.pdf1?.length||0)+(r.pdf2?.length||0)===0) { navResults.style.opacity='0.5'; navResults.style.pointerEvents='none'; } });
+     </script> </body> </html>

@@ -1,0 +1,361 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>PDF Search Engine - Upload</title>
+    <link rel="stylesheet" href="styles/main.css">
+    <!-- Include PDF.js -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/2.11.338/pdf.min.js"></script>
+    <!-- Lucide Icons -->
+    <script src="https://unpkg.com/lucide@latest/dist/umd/lucide.js"></script>
+</head>
+<body>
+    <!-- Navigation Bar -->
+    <nav class="nav-bar">
+        <div class="nav-content">
+            <a href="index.html" class="logo">
+                <i data-lucide="file-search"></i>
+                PDF Search Engine
+            </a>
+            <ul class="nav-links">
+                <li><a href="index.html">Home</a></li>
+                <li><a href="upload.html">Upload</a></li>
+                <li><a href="search.html" id="nav-search">Search</a></li>
+                <li><a href="results.html" id="nav-results">Results</a></li>
+            </ul>
+        </div>
+    </nav>
+
+    <!-- Main Content -->
+    <div class="container">
+        <!-- Header -->
+        <header class="header">
+            <h1>Upload PDF Files</h1>
+            <p>Upload your PDF files to extract and search item data</p>
+        </header>
+
+        <!-- Upload Section -->
+        <div class="grid-2">
+            <!-- PDF 1 Upload -->
+            <div class="card">
+                <h3>📄 Upload PDF 1</h3>
+                <div class="upload-area" id="upload-area-1">
+                    <input type="file" accept=".pdf" id="file-input-1" class="upload-input">
+                    <!-- <input type="file" accept="application/pdf" onChange={handleFileUpload} /> -->
+                    <div class="upload-content">
+                        <i data-lucide="upload" class="upload-icon"></i>
+                        <div class="upload-text">Click to upload PDF file</div>
+                        <div class="upload-hint">or drag and drop here</div>
+                    </div>
+                </div>
+
+                <div id="upload-status-1" class="mt-2"></div>
+                <div id="file-info-1" class="hidden mt-2">
+                    <div class="status-success">
+                        <strong>File processed successfully!</strong>
+                        <p><strong>File:</strong> <span id="file-name-1"></span></p>
+                        <p><strong>Items found:</strong> <span id="item-count-1"></span></p>
+                    </div>
+                </div>
+            </div>
+
+            <!-- PDF 2 Upload -->
+            <div class="card">
+                <h3>📄 Upload PDF 2</h3>
+                <div class="upload-area" id="upload-area-2">
+                    <input type="file" accept=".pdf" id="file-input-2" class="upload-input">
+                    <div class="upload-content">
+                        <i data-lucide="upload" class="upload-icon"></i>
+                        <div class="upload-text">Click to upload PDF file</div>
+                        <div class="upload-hint">or drag and drop here</div>
+                    </div>
+                </div>
+
+                <div id="upload-status-2" class="mt-2"></div>
+                <div id="file-info-2" class="hidden mt-2">
+                    <div class="status-success">
+                        <strong>File processed successfully!</strong>
+                        <p><strong>File:</strong> <span id="file-name-2"></span></p>
+                        <p><strong>Items found:</strong> <span id="item-count-2"></span></p>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Action Buttons -->
+        <div class="card text-center">
+            <h3>Next Steps</h3>
+            <p>Once you've uploaded your PDF files, you can start searching through the extracted data.</p>
+            <div class="flex-center gap-2 mt-2">
+                <button id="clear-data-btn" class="btn btn-danger" onclick="clearAllData()">
+                    <i data-lucide="trash-2"></i>
+                    Clear All Data
+                </button>
+                <a href="search.html" id="search-btn" class="btn" style="display: none;">
+                    <i data-lucide="search"></i>
+                    Start Searching
+                </a>
+            </div>
+        </div>
+
+        <!-- Instructions -->
+        <div class="card">
+            <h3>📝 Instructions</h3>
+            <div class="grid-2">
+                <div>
+                    <h4>Supported File Types</h4>
+                    <ul style="margin: 1rem 0; padding-left: 2rem;">
+                        <li>PDF files only (.pdf)</li>
+                        <li>Text-based PDFs (not scanned images)</li>
+                        <li>Maximum file size: 10MB per file</li>
+                        <li>Files with structured tabular data work best</li>
+                    </ul>
+                </div>
+                <div>
+                    <h4>Data Processing</h4>
+                    <ul style="margin: 1rem 0; padding-left: 2rem;">
+                        <li>Text is extracted from your PDF files</li>
+                        <li>Item data is parsed automatically</li>
+                        <li>Processing happens in your browser</li>
+                        <li>No data is sent to external servers</li>
+                    </ul>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Scripts -->
+    <script src="scripts/common.js"></script>
+    <script src="scripts/pdf-utils.js"></script>
+    <script>
+        let pdfProcessor;
+
+        // Initialize the page
+        domReady(function() {
+            // Initialize Lucide icons
+            lucide.createIcons();
+
+            // Set active navigation
+            Navigation.setActiveNav('upload.html');
+
+            // Initialize PDF processor
+            pdfProcessor = new PDFProcessor();
+
+            // Set up file upload handlers
+            setupFileUploads();
+
+            // Update display based on existing data
+            updateDisplay();
+
+            // Update navigation
+            updateNavigation();
+        });
+
+        function setupFileUploads() {
+            // Set up drag and drop for both upload areas
+            [1, 2].forEach(num => {
+                const uploadArea = document.getElementById(`upload-area-${num}`);
+                const fileInput = document.getElementById(`file-input-${num}`);
+
+                // Click handler
+                uploadArea.addEventListener('click', () => fileInput.click());
+
+                // File change handler
+                fileInput.addEventListener('change', (e) => handleFileUpload(e, num));
+
+                // Drag and drop handlers
+                uploadArea.addEventListener('dragover', (e) => {
+                    e.preventDefault();
+                    uploadArea.style.borderColor = '#667eea';
+                    uploadArea.style.background = '#f8f9ff';
+                });
+
+                uploadArea.addEventListener('dragleave', () => {
+                    uploadArea.style.borderColor = '#ddd';
+                    uploadArea.style.background = '#fafafa';
+                });
+
+                uploadArea.addEventListener('drop', (e) => {
+                    e.preventDefault();
+                    uploadArea.style.borderColor = '#ddd';
+                    uploadArea.style.background = '#fafafa';
+
+                    const files = e.dataTransfer.files;
+                    if (files.length > 0) {
+                        handleFileUpload({ target: { files: files } }, num);
+                    }
+                });
+            });
+        }
+
+        async function handleFileUpload(event, pdfNumber) {
+            const file = event.target.files[0];
+
+            if (!file) return;
+
+            // Validate file type
+            if (file.type !== 'application/pdf') {
+                showUploadError(pdfNumber, 'Please select a PDF file.');
+                return;
+            }
+
+            // Validate file size (10MB limit)
+            if (file.size > 10 * 1024 * 1024) {
+                showUploadError(pdfNumber, 'File size must be less than 10MB.');
+                return;
+            }
+
+            // Show loading state
+            showUploading(pdfNumber);
+
+            try {
+                // Extract text from PDF
+                const text = await pdfProcessor.extractTextFromPDF(file);
+
+                // Parse items from text
+                const items = pdfProcessor.parseItemsFromText(text);
+
+                // Save data
+                dataManager.savePDFData(pdfNumber, file.name, items);
+
+                // Show success
+                showUploadSuccess(pdfNumber, file.name, items.length);
+
+                // Update display
+                updateDisplay();
+
+                Utils.showNotification(`PDF ${pdfNumber} uploaded successfully! Found ${items.length} items.`, 'success');
+
+            } catch (error) {
+                console.error('Error processing PDF:', error);
+                showUploadError(pdfNumber, 'Error processing PDF file. Please try a different file.');
+                Utils.showNotification('Error processing PDF file.', 'error');
+            }
+        }
+
+        function showUploading(pdfNumber) {
+            const uploadArea = document.getElementById(`upload-area-${pdfNumber}`);
+            const statusDiv = document.getElementById(`upload-status-${pdfNumber}`);
+
+            uploadArea.classList.remove('success', 'error');
+            uploadArea.querySelector('.upload-text').textContent = 'Processing PDF...';
+            uploadArea.querySelector('.upload-icon').outerHTML = '<div class="spinner"></div>';
+
+            statusDiv.innerHTML = '<div class="status-info">Processing your PDF file...</div>';
+
+            // Hide file info
+            document.getElementById(`file-info-${pdfNumber}`).classList.add('hidden');
+        }
+
+        function showUploadSuccess(pdfNumber, fileName, itemCount) {
+            const uploadArea = document.getElementById(`upload-area-${pdfNumber}`);
+            const statusDiv = document.getElementById(`upload-status-${pdfNumber}`);
+            const fileInfo = document.getElementById(`file-info-${pdfNumber}`);
+
+            uploadArea.classList.add('success');
+            uploadArea.classList.remove('error');
+            uploadArea.querySelector('.upload-text').textContent = 'PDF uploaded successfully!';
+            uploadArea.querySelector('.spinner, .upload-icon').outerHTML = '<i data-lucide="check-circle" class="upload-icon" style="color: #10b981;"></i>';
+
+            statusDiv.innerHTML = '';
+
+            // Show file info
+            document.getElementById(`file-name-${pdfNumber}`).textContent = fileName;
+            document.getElementById(`item-count-${pdfNumber}`).textContent = itemCount + ' items';
+            fileInfo.classList.remove('hidden');
+
+            // Re-initialize icons
+            lucide.createIcons();
+        }
+
+        function showUploadError(pdfNumber, message) {
+            const uploadArea = document.getElementById(`upload-area-${pdfNumber}`);
+            const statusDiv = document.getElementById(`upload-status-${pdfNumber}`);
+
+            uploadArea.classList.add('error');
+            uploadArea.classList.remove('success');
+            uploadArea.querySelector('.upload-text').textContent = 'Click to upload PDF file';
+            uploadArea.querySelector('.spinner, .upload-icon').outerHTML = '<i data-lucide="upload" class="upload-icon"></i>';
+
+            statusDiv.innerHTML = `<div class="status-error">${message}</div>`;
+
+            // Hide file info
+            document.getElementById(`file-info-${pdfNumber}`).classList.add('hidden');
+
+            // Re-initialize icons
+            lucide.createIcons();
+        }
+
+        function updateDisplay() {
+            // Check existing data and update display
+            [1, 2].forEach(num => {
+                const pdfData = dataManager.getPDFData(num);
+                if (pdfData.uploaded) {
+                    showUploadSuccess(num, pdfData.name, pdfData.data.length);
+                }
+            });
+
+            // Show search button if any PDF is uploaded
+            if (dataManager.anyPDFUploaded()) {
+                document.getElementById('search-btn').style.display = 'inline-flex';
+            }
+        }
+
+        function updateNavigation() {
+            const navSearch = document.getElementById('nav-search');
+            const navResults = document.getElementById('nav-results');
+
+            // Enable/disable search link
+            if (!dataManager.anyPDFUploaded()) {
+                navSearch.style.opacity = '0.5';
+                navSearch.style.pointerEvents = 'none';
+            } else {
+                navSearch.style.opacity = '1';
+                navSearch.style.pointerEvents = 'auto';
+            }
+
+            // Enable/disable results link
+            const results = dataManager.getSearchResults();
+            if (results.pdf1.length === 0 && results.pdf2.length === 0) {
+                navResults.style.opacity = '0.5';
+                navResults.style.pointerEvents = 'none';
+            } else {
+                navResults.style.opacity = '1';
+                navResults.style.pointerEvents = 'auto';
+            }
+        }
+
+        function clearAllData() {
+            if (confirm('Are you sure you want to clear all uploaded data? This action cannot be undone.')) {
+                dataManager.clearData();
+
+                // Reset upload areas
+                [1, 2].forEach(num => {
+                    const uploadArea = document.getElementById(`upload-area-${num}`);
+                    const statusDiv = document.getElementById(`upload-status-${num}`);
+                    const fileInfo = document.getElementById(`file-info-${num}`);
+
+                    uploadArea.classList.remove('success', 'error');
+                    uploadArea.querySelector('.upload-text').textContent = 'Click to upload PDF file';
+                    uploadArea.querySelector('.upload-icon').outerHTML = '<i data-lucide="upload" class="upload-icon"></i>';
+
+                    statusDiv.innerHTML = '';
+                    fileInfo.classList.add('hidden');
+                });
+
+                // Hide search button
+                document.getElementById('search-btn').style.display = 'none';
+
+                // Re-initialize icons
+                lucide.createIcons();
+
+                // Update navigation
+                updateNavigation();
+
+                Utils.showNotification('All data cleared successfully.', 'success');
+            }
+        }
+    </script>
+</body>
+</html>

@@ -1,0 +1,366 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>PDF Search Engine - Search</title>
+    <link rel="stylesheet" href="styles/main.css">
+    <!-- Lucide Icons -->
+    <script src="https://unpkg.com/lucide@latest/dist/umd/lucide.js"></script>
+</head>
+<body>
+    <!-- Navigation Bar -->
+    <nav class="nav-bar">
+        <div class="nav-content">
+            <a href="index.html" class="logo">
+                <i data-lucide="file-search"></i>
+                PDF Search Engine
+            </a>
+            <ul class="nav-links">
+                <li><a href="index.html">Home</a></li>
+                <li><a href="upload.html">Upload</a></li>
+                <li><a href="search.html">Search</a></li>
+                <li><a href="results.html" id="nav-results">Results</a></li>
+            </ul>
+        </div>
+    </nav>
+
+    <!-- Main Content -->
+    <div class="container">
+        <!-- Header -->
+        <header class="header">
+            <h1>Search Items</h1>
+            <p>Enter any combination of search criteria to find matching items in your uploaded PDFs</p>
+        </header>
+
+        <!-- Search Status -->
+        <div class="card" id="search-status-card">
+            <h3>📊 Search Status</h3>
+            <div class="grid-2">
+                <div>
+                    <h4>PDF 1</h4>
+                    <div id="pdf1-info">
+                        <p><strong>File:</strong> <span id="pdf1-name">No file uploaded</span></p>
+                        <p><strong>Items:</strong> <span id="pdf1-count">0</span></p>
+                    </div>
+                </div>
+                <div>
+                    <h4>PDF 2</h4>
+                    <div id="pdf2-info">
+                        <p><strong>File:</strong> <span id="pdf2-name">No file uploaded</span></p>
+                        <p><strong>Items:</strong> <span id="pdf2-count">0</span></p>
+                    </div>
+                </div>
+            </div>
+            <div class="text-center mt-2" id="upload-reminder" style="display: none;">
+                <div class="status-info">
+                    You need to upload at least one PDF file to search.
+                    <a href="upload.html" class="btn btn-secondary" style="margin-left: 1rem;">
+                        <i data-lucide="upload"></i>
+                        Upload Files
+                    </a>
+                </div>
+            </div>
+        </div>
+
+        <!-- Search Form -->
+        <div class="card" id="search-form-card">
+            <h3>🔍 Search Criteria</h3>
+            <p class="mb-3">Enter any combination of search criteria. Leave fields empty to ignore them in the search.</p>
+
+            <form id="search-form">
+                <div class="grid-3">
+                    <div class="form-group">
+                        <label for="itemCode">Item Code</label>
+                        <input type="text" id="itemCode" class="form-input" placeholder="Enter item code...">
+                    </div>
+
+                    <div class="form-group">
+                        <label for="description">Description</label>
+                        <input type="text" id="description" class="form-input" placeholder="Enter description...">
+                    </div>
+
+                    <div class="form-group">
+                        <label for="unit">Unit</label>
+                        <input type="text" id="unit" class="form-input" placeholder="Enter unit...">
+                    </div>
+
+                    <div class="form-group">
+                        <label for="buyingPrice">Buying Price</label>
+                        <input type="text" id="buyingPrice" class="form-input" placeholder="Enter price...">
+                    </div>
+
+                    <div class="form-group">
+                        <label for="stock">Stock</label>
+                        <input type="text" id="stock" class="form-input" placeholder="Enter stock...">
+                    </div>
+
+                    <div class="form-group">
+                        <label for="value">Value</label>
+                        <input type="text" id="value" class="form-input" placeholder="Enter value...">
+                    </div>
+                </div>
+
+                <div class="text-center mt-3">
+                    <button type="submit" id="search-btn" class="btn btn-success" disabled>
+                        <i data-lucide="search"></i>
+                        Search Items
+                    </button>
+                    <button type="button" id="clear-btn" class="btn btn-danger" style="display: none;">
+                        <i data-lucide="x"></i>
+                        Clear All
+                    </button>
+                </div>
+            </form>
+        </div>
+
+        <!-- Quick Search Suggestions -->
+        <div class="card" id="suggestions-card">
+            <h3>💡 Quick Search Suggestions</h3>
+            <p>Try these example searches to get started:</p>
+            <div class="grid-2">
+                <div>
+                    <h4>Search Examples</h4>
+                    <ul style="margin: 1rem 0; padding-left: 2rem;">
+                        <li><strong>By Item Code:</strong> Search for specific product codes</li>
+                        <li><strong>By Description:</strong> Search for product names or descriptions</li>
+                        <li><strong>By Price Range:</strong> Find items within a certain price range</li>
+                        <li><strong>By Stock Level:</strong> Find items with specific stock quantities</li>
+                    </ul>
+                </div>
+                <div>
+                    <h4>Search Tips</h4>
+                    <ul style="margin: 1rem 0; padding-left: 2rem;">
+                        <li>Use partial matches for broader results</li>
+                        <li>Combine multiple criteria for specific searches</li>
+                        <li>Search is case-insensitive</li>
+                        <li>Results will show matches from both PDFs</li>
+                    </ul>
+                </div>
+            </div>
+        </div>
+
+        <!-- Search Results Preview -->
+        <div class="card" id="results-preview" style="display: none;">
+            <h3>📋 Search Results</h3>
+            <div id="results-summary"></div>
+            <div class="text-center mt-2">
+                <a href="results.html" class="btn">
+                    <i data-lucide="eye"></i>
+                    View Detailed Results
+                </a>
+            </div>
+        </div>
+    </div>
+
+    <!-- Scripts -->
+    <script src="scripts/common.js"></script>
+    <script src="scripts/pdf-utils.js"></script>
+    <script>
+        // Initialize the page
+        domReady(function() {
+            // Initialize Lucide icons
+            lucide.createIcons();
+
+            // Set active navigation
+            Navigation.setActiveNav('search.html');
+
+            // Check if user can access this page
+            if (!dataManager.anyPDFUploaded()) {
+                showUploadReminder();
+                return;
+            }
+
+            // Update display
+            updateStatusDisplay();
+
+            // Set up form handlers
+            setupSearchForm();
+
+            // Load last search criteria
+            loadLastSearch();
+
+            // Update navigation
+            updateNavigation();
+        });
+
+        function showUploadReminder() {
+            document.getElementById('search-form-card').style.display = 'none';
+            document.getElementById('suggestions-card').style.display = 'none';
+            document.getElementById('upload-reminder').style.display = 'block';
+            lucide.createIcons();
+        }
+
+        function updateStatusDisplay() {
+            const pdf1Data = dataManager.getPDFData(1);
+            const pdf2Data = dataManager.getPDFData(2);
+
+            // Update PDF 1 info
+            if (pdf1Data.uploaded) {
+                document.getElementById('pdf1-name').textContent = pdf1Data.name;
+                document.getElementById('pdf1-count').textContent = pdf1Data.data.length + ' items';
+            } else {
+                document.getElementById('pdf1-name').textContent = 'No file uploaded';
+                document.getElementById('pdf1-count').textContent = '0 items';
+            }
+
+            // Update PDF 2 info
+            if (pdf2Data.uploaded) {
+                document.getElementById('pdf2-name').textContent = pdf2Data.name;
+                document.getElementById('pdf2-count').textContent = pdf2Data.data.length + ' items';
+            } else {
+                document.getElementById('pdf2-name').textContent = 'No file uploaded';
+                document.getElementById('pdf2-count').textContent = '0 items';
+            }
+        }
+
+        function setupSearchForm() {
+            const form = document.getElementById('search-form');
+            const searchBtn = document.getElementById('search-btn');
+            const clearBtn = document.getElementById('clear-btn');
+            const inputs = form.querySelectorAll('.form-input');
+
+            // Enable search button when any field has value
+            inputs.forEach(input => {
+                input.addEventListener('input', () => {
+                    const hasValue = Array.from(inputs).some(inp => inp.value.trim());
+                    searchBtn.disabled = !hasValue;
+                    clearBtn.style.display = hasValue ? 'inline-flex' : 'none';
+                });
+            });
+
+            // Form submit handler
+            form.addEventListener('submit', (e) => {
+                e.preventDefault();
+                performSearch();
+            });
+
+            // Clear button handler
+            clearBtn.addEventListener('click', clearSearchForm);
+        }
+
+        function performSearch() {
+            const searchCriteria = {
+                itemCode: document.getElementById('itemCode').value.trim(),
+                description: document.getElementById('description').value.trim(),
+                unit: document.getElementById('unit').value.trim(),
+                buyingPrice: document.getElementById('buyingPrice').value.trim(),
+                stock: document.getElementById('stock').value.trim(),
+                value: document.getElementById('value').value.trim()
+            };
+
+            // Check if at least one field has value
+            const hasSearchTerm = Object.values(searchCriteria).some(value => value !== '');
+
+            if (!hasSearchTerm) {
+                Utils.showNotification('Please enter at least one search criteria.', 'error');
+                return;
+            }
+
+            // Show loading
+            const searchBtn = document.getElementById('search-btn');
+            const originalText = searchBtn.innerHTML;
+            searchBtn.innerHTML = '<div class="spinner-small"></div> Searching...';
+            searchBtn.disabled = true;
+
+            setTimeout(() => {
+                try {
+                    // Perform search
+                    const results = searchEngine.search(searchCriteria);
+
+                    // Show results preview
+                    showResultsPreview(results);
+
+                    // Update navigation
+                    updateNavigation();
+
+                    Utils.showNotification(
+                        `Search completed! Found ${results.pdf1.length + results.pdf2.length} matching items.`,
+                        'success'
+                    );
+
+                } catch (error) {
+                    console.error('Search error:', error);
+                    Utils.showNotification('Error performing search.', 'error');
+                } finally {
+                    // Restore search button
+                    searchBtn.innerHTML = originalText;
+                    searchBtn.disabled = false;
+                    lucide.createIcons();
+                }
+            }, 500);
+        }
+
+        function showResultsPreview(results) {
+            const previewCard = document.getElementById('results-preview');
+            const summaryDiv = document.getElementById('results-summary');
+
+            const totalResults = results.pdf1.length + results.pdf2.length;
+
+            summaryDiv.innerHTML = `
+                <div class="grid-2">
+                    <div class="status-info">
+                        <strong>PDF 1:</strong> ${results.pdf1.length} items found
+                    </div>
+                    <div class="status-info">
+                        <strong>PDF 2:</strong> ${results.pdf2.length} items found
+                    </div>
+                </div>
+                <div class="text-center mt-2">
+                    <strong>Total: ${totalResults} matching items</strong>
+                </div>
+            `;
+
+            previewCard.style.display = 'block';
+            lucide.createIcons();
+        }
+
+        function clearSearchForm() {
+            const inputs = document.querySelectorAll('.form-input');
+            inputs.forEach(input => input.value = '');
+
+            document.getElementById('search-btn').disabled = true;
+            document.getElementById('clear-btn').style.display = 'none';
+            document.getElementById('results-preview').style.display = 'none';
+        }
+
+        function loadLastSearch() {
+            const lastSearch = dataManager.getLastSearch();
+
+            if (Object.keys(lastSearch).length > 0) {
+                Object.entries(lastSearch).forEach(([key, value]) => {
+                    const input = document.getElementById(key);
+                    if (input && value) {
+                        input.value = value;
+                    }
+                });
+
+                // Update button states
+                const hasValue = Object.values(lastSearch).some(value => value && value.trim());
+                document.getElementById('search-btn').disabled = !hasValue;
+                document.getElementById('clear-btn').style.display = hasValue ? 'inline-flex' : 'none';
+
+                // Show previous results if they exist
+                const results = dataManager.getSearchResults();
+                if (results.pdf1.length > 0 || results.pdf2.length > 0) {
+                    showResultsPreview(results);
+                }
+            }
+        }
+
+        function updateNavigation() {
+            const navResults = document.getElementById('nav-results');
+
+            // Enable/disable results link
+            const results = dataManager.getSearchResults();
+            if (results.pdf1.length === 0 && results.pdf2.length === 0) {
+                navResults.style.opacity = '0.5';
+                navResults.style.pointerEvents = 'none';
+            } else {
+                navResults.style.opacity = '1';
+                navResults.style.pointerEvents = 'auto';
+            }
+        }
+    </script>
+</body>
+</html>

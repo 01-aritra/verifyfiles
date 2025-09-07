@@ -1,0 +1,313 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>PDF Search Engine - Results</title>
+    <link rel="stylesheet" href="styles/main.css">
+    <!-- Lucide Icons -->
+    <script src="https://unpkg.com/lucide@latest/dist/umd/lucide.js"></script>
+</head>
+<body>
+    <!-- Navigation Bar -->
+    <nav class="nav-bar">
+        <div class="nav-content">
+            <a href="index.html" class="logo">
+                <i data-lucide="file-search"></i>
+                PDF Search Engine
+            </a>
+            <ul class="nav-links">
+                <li><a href="index.html">Home</a></li>
+                <li><a href="upload.html">Upload</a></li>
+                <li><a href="search.html">Search</a></li>
+                <li><a href="results.html">Results</a></li>
+            </ul>
+        </div>
+    </nav>
+
+    <!-- Main Content -->
+    <div class="container">
+        <!-- Header -->
+        <header class="header">
+            <h1>Search Results</h1>
+            <p id="results-subtitle">Detailed view of your search results from both PDF files</p>
+        </header>
+
+        <!-- No Results State -->
+        <div class="card text-center" id="no-results" style="display: none;">
+            <i data-lucide="search-x" style="font-size: 3rem; color: #6b7280; margin-bottom: 1rem;"></i>
+            <h3>No search results found</h3>
+            <p>You haven't performed any searches yet, or your last search returned no results.</p>
+            <div class="mt-2">
+                <a href="search.html" class="btn">
+                    <i data-lucide="search"></i>
+                    Start Searching
+                </a>
+                <a href="upload.html" class="btn btn-secondary">
+                    <i data-lucide="upload"></i>
+                    Upload Files
+                </a>
+            </div>
+        </div>
+
+        <!-- Search Summary -->
+        <div class="card" id="search-summary" style="display: none;">
+            <h3>🔍 Search Summary</h3>
+            <div class="grid-2">
+                <div>
+                    <h4>Search Criteria</h4>
+                    <div id="search-criteria-display"></div>
+                </div>
+                <div>
+                    <h4>Results Overview</h4>
+                    <div id="results-overview"></div>
+                </div>
+            </div>
+            <div class="text-center mt-2">
+                <a href="search.html" class="btn btn-secondary">
+                    <i data-lucide="edit"></i>
+                    Modify Search
+                </a>
+                <button onclick="exportResults()" class="btn">
+                    <i data-lucide="download"></i>
+                    Export Results
+                </button>
+            </div>
+        </div>
+
+        <!-- Results Display -->
+        <div id="results-container" style="display: none;">
+            <div class="results-header">
+                <h2>Search Results</h2>
+                <div class="results-summary" id="total-results-count"></div>
+            </div>
+
+            <div class="results-grid">
+                <!-- PDF 1 Results -->
+                <div class="results-column">
+                    <div class="column-header">
+                        <i data-lucide="file-text"></i>
+                        <h3>PDF 1 Results</h3>
+                        <span class="pdf-name" id="pdf1-name-display"></span>
+                    </div>
+
+                    <div class="results-count" id="pdf1-results-count">0 items found</div>
+
+                    <div id="pdf1-no-results" class="text-center" style="padding: 3rem 1.5rem; color: #94a3b8; display: none;">
+                        <i data-lucide="package" style="font-size: 3rem; opacity: 0.5; margin-bottom: 1rem;"></i>
+                        <p>No matching items found</p>
+                    </div>
+
+                    <div class="results-list" id="pdf1-results-list"></div>
+                </div>
+
+                <!-- PDF 2 Results -->
+                <div class="results-column">
+                    <div class="column-header">
+                        <i data-lucide="file-text"></i>
+                        <h3>PDF 2 Results</h3>
+                        <span class="pdf-name" id="pdf2-name-display"></span>
+                    </div>
+
+                    <div class="results-count" id="pdf2-results-count">0 items found</div>
+
+                    <div id="pdf2-no-results" class="text-center" style="padding: 3rem 1.5rem; color: #94a3b8; display: none;">
+                        <i data-lucide="package" style="font-size: 3rem; opacity: 0.5; margin-bottom: 1rem;"></i>
+                        <p>No matching items found</p>
+                    </div>
+
+                    <div class="results-list" id="pdf2-results-list"></div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Scripts -->
+    <script src="scripts/common.js"></script>
+    <script src="scripts/pdf-utils.js"></script>
+    <script>
+        // Initialize the page
+        domReady(function() {
+            // Initialize Lucide icons
+            lucide.createIcons();
+
+            // Set active navigation
+            Navigation.setActiveNav('results.html');
+
+            // Load and display results
+            loadResults();
+        });
+
+        function loadResults() {
+            const results = dataManager.getSearchResults();
+            const lastSearch = dataManager.getLastSearch();
+            const pdf1Data = dataManager.getPDFData(1);
+            const pdf2Data = dataManager.getPDFData(2);
+
+            // Check if we have results to display
+            if (results.pdf1.length === 0 && results.pdf2.length === 0) {
+                showNoResults();
+                return;
+            }
+
+            // Display search summary
+            displaySearchSummary(lastSearch, results);
+
+            // Display results
+            displayResults(results, pdf1Data, pdf2Data);
+        }
+
+        function showNoResults() {
+            document.getElementById('no-results').style.display = 'block';
+            lucide.createIcons();
+        }
+
+        function displaySearchSummary(searchCriteria, results) {
+            const summaryCard = document.getElementById('search-summary');
+            const criteriaDisplay = document.getElementById('search-criteria-display');
+            const overviewDisplay = document.getElementById('results-overview');
+
+            // Display search criteria
+            const criteria = Object.entries(searchCriteria)
+                .filter(([key, value]) => value && value.trim())
+                .map(([key, value]) => {
+                    const label = key.replace(/([A-Z])/g, ' $1').replace(/^./, str => str.toUpperCase());
+                    return `<p><strong>${label}:</strong> ${value}</p>`;
+                })
+                .join('');
+
+            criteriaDisplay.innerHTML = criteria || '<p>No specific criteria used</p>';
+
+            // Display results overview
+            const totalResults = results.pdf1.length + results.pdf2.length;
+            overviewDisplay.innerHTML = `
+                <p><strong>Total Results:</strong> ${totalResults} items</p>
+                <p><strong>PDF 1:</strong> ${results.pdf1.length} items</p>
+                <p><strong>PDF 2:</strong> ${results.pdf2.length} items</p>
+            `;
+
+            summaryCard.style.display = 'block';
+            lucide.createIcons();
+        }
+
+        function displayResults(results, pdf1Data, pdf2Data) {
+            const container = document.getElementById('results-container');
+            const totalCount = document.getElementById('total-results-count');
+
+            // Update total count
+            totalCount.textContent = `Total: ${results.pdf1.length + results.pdf2.length} items found across both PDFs`;
+
+            // Display PDF names
+            document.getElementById('pdf1-name-display').textContent = pdf1Data.name || 'PDF 1';
+            document.getElementById('pdf2-name-display').textContent = pdf2Data.name || 'PDF 2';
+
+            // Display PDF 1 results
+            displayPDFResults(1, results.pdf1);
+
+            // Display PDF 2 results
+            displayPDFResults(2, results.pdf2);
+
+            container.style.display = 'block';
+            lucide.createIcons();
+        }
+
+        function displayPDFResults(pdfNumber, items) {
+            const countElement = document.getElementById(`pdf${pdfNumber}-results-count`);
+            const listElement = document.getElementById(`pdf${pdfNumber}-results-list`);
+            const noResultsElement = document.getElementById(`pdf${pdfNumber}-no-results`);
+
+            // Update count
+            countElement.textContent = `${items.length} item${items.length !== 1 ? 's' : ''} found`;
+
+            if (items.length === 0) {
+                noResultsElement.style.display = 'block';
+                listElement.style.display = 'none';
+            } else {
+                noResultsElement.style.display = 'none';
+                listElement.style.display = 'block';
+
+                // Generate items HTML
+                listElement.innerHTML = items.map(item => `
+                    <div class="result-item">
+                        <div class="item-header">
+                            <div class="item-code">
+                                <i data-lucide="hash"></i>
+                                <span>${item.itemCode}</span>
+                            </div>
+                            <div class="item-value">
+                                <i data-lucide="dollar-sign"></i>
+                                <span>${Utils.formatCurrency(item.value)}</span>
+                            </div>
+                        </div>
+
+                        <div class="item-description">
+                            ${item.description}
+                        </div>
+
+                        <div class="item-details">
+                            <div class="detail-item">
+                                <i data-lucide="package"></i>
+                                <span>Unit: ${item.unit}</span>
+                            </div>
+                            <div class="detail-item">
+                                <i data-lucide="dollar-sign"></i>
+                                <span>Price: ${Utils.formatCurrency(item.buyingPrice)}</span>
+                            </div>
+                            <div class="detail-item">
+                                <i data-lucide="archive"></i>
+                                <span>Stock: ${item.stock}</span>
+                            </div>
+                            <div class="detail-item">
+                                <i data-lucide="trending-up"></i>
+                                <span>Total: ${Utils.formatCurrency(item.value)}</span>
+                            </div>
+                        </div>
+                    </div>
+                `).join('');
+            }
+        }
+
+        function exportResults() {
+            const results = dataManager.getSearchResults();
+            const lastSearch = dataManager.getLastSearch();
+            const pdf1Data = dataManager.getPDFData(1);
+            const pdf2Data = dataManager.getPDFData(2);
+
+            // Create export data
+            const exportData = {
+                searchCriteria: lastSearch,
+                timestamp: new Date().toISOString(),
+                results: {
+                    pdf1: {
+                        fileName: pdf1Data.name,
+                        itemCount: results.pdf1.length,
+                        items: results.pdf1
+                    },
+                    pdf2: {
+                        fileName: pdf2Data.name,
+                        itemCount: results.pdf2.length,
+                        items: results.pdf2
+                    }
+                },
+                summary: {
+                    totalItems: results.pdf1.length + results.pdf2.length,
+                    searchTimestamp: new Date().toLocaleString()
+                }
+            };
+
+            // Create and download JSON file
+            const blob = new Blob([JSON.stringify(exportData, null, 2)], { type: 'application/json' });
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = `search-results-${new Date().toISOString().split('T')[0]}.json`;
+            document.body.appendChild(a);
+            a.click();
+            document.body.removeChild(a);
+            URL.revokeObjectURL(url);
+
+            Utils.showNotification('Results exported successfully!', 'success');
+        }
+    </script>
+</body>
+</html>
